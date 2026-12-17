@@ -1,0 +1,94 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>VOYAGE WEATHER</title>
+<style>
+body{background:#0d1117;color:#c9d1d9;font-family:-apple-system,sans-serif;margin:0;padding:14px}
+h2{margin:0 0 10px;color:#f0f6fc;font-size:18px}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+.tab{padding:8px 12px;background:#161b22;color:#8b949e;border:1px solid #30363d;border-radius:6px;font-weight:600;cursor:pointer}
+.tab.active{background:#1f6feb;color:#fff}
+.banner{padding:12px;background:#161b22;border:1px solid #30363d;border-radius:8px;margin-bottom:10px}
+.warn{color:#ff7b72;margin-top:6px}.ok{color:#3fb950;margin-top:6px}
+.tw{overflow-x:auto}table{width:100%;border-collapse:collapse;font-size:14px}
+th{background:#161b22;text-align:left;padding:9px;border-bottom:2px solid #30363d;color:#8b949e}
+td{padding:8px 9px;border-bottom:1px solid #21262d}
+tr.g td{background:#1f242c;color:#58a6ff;font-weight:bold}
+.b{padding:3px 8px;border-radius:5px;font-weight:bold;color:#fff;font-size:12px}
+.b-go{background:#196f3d}.b-caut{background:#b9770e}.b-wait{background:#a93226}
+</style></head><body>
+<h2 id="hd">VOYAGE WEATHER</h2>
+<div class="tabs" id="tb"></div>
+<div class="banner" id="bn">Loading...</div>
+<div class="tw"><table><thead><tr>
+<th>SECTOR</th><th>WIND</th><th>SEA</th><th>WEATHER & VIS</th>
+<th>48H WIND</th><th>48H WAVE</th><th>PRESSURE</th><th>STATUS</th>
+</tr></thead><tbody id="bd"></tbody></table></div>
+<script>
+const WB=atob("aHR0cHM6Ly9hcGkub3Blbi1tZXRlby5jb20vdjEvZm9yZWNhc3Q=");
+const SEC=[
+["E_BLK","METAREA III - BLACK SEA & AEGEAN","East Black Sea",42.5,38,["ALL"]],
+["W_BLK","METAREA III - BLACK SEA & AEGEAN","West Black Sea (Constanta / Varna)",43.5,30,["ALL","VOYAGE","MED"]],
+["MARM","METAREA III - BLACK SEA & AEGEAN","Turkish Straits (Bosphorus & Dardanelles)",40.7,28.2,["ALL","VOYAGE","MED"]],
+["N_AEG","METAREA III - BLACK SEA & AEGEAN","North Aegean Sea",39.8,25,["ALL","VOYAGE","MED"]],
+["S_AEG","METAREA III - BLACK SEA & AEGEAN","South Aegean Sea",36.5,25.5,["ALL","VOYAGE","MED"]],
+["LEVN","METAREA III - MEDITERRANEAN SEA","East Mediterranean (Levantine)",34,30,["ALL","MED"]],
+["IONI","METAREA III - MEDITERRANEAN SEA","Ionian Sea & Adriatic",38.5,18.5,["ALL","VOYAGE","MED"]],
+["TYRR","METAREA III - MEDITERRANEAN SEA","Tyrrhenian Sea & Strait of Sicily",39,12.5,["ALL","VOYAGE","MED"]],
+["LION","METAREA III - MEDITERRANEAN SEA","Gulf of Lion & Ligurian Sea",42.5,6.5,["ALL","MED"]],
+["BALE","METAREA III - MEDITERRANEAN SEA","Balearic Sea",39,3,["ALL","VOYAGE","MED"]],
+["ALBO","METAREA III - MEDITERRANEAN SEA","Strait of Gibraltar & Alboran Sea",36,-4.5,["ALL","VOYAGE","MED","GIB"]],
+["TRAF","METAREA II - W.ATLANTIC & BISCAY","Cape Trafalgar & Cape St. Vincent",36.5,-8.5,["ALL","VOYAGE","GIB"]],
+["WIBE","METAREA II - W.ATLANTIC & BISCAY","Portuguese Coast (Lisbon / Porto)",39.5,-10.2,["ALL","VOYAGE","GIB"]],
+["FINI","METAREA II - W.ATLANTIC & BISCAY","Cape Finisterre (NW Spain)",43,-9.8,["ALL","VOYAGE","GIB"]],
+["FBLEG","METAREA II - W.ATLANTIC & BISCAY","Offshore Biscay (Finisterre Approach)",44.5,-7.5,["ALL","VOYAGE","GIB"]],
+["BISC","METAREA II - W.ATLANTIC & BISCAY","Bay of Biscay (Central)",46.2,-4.8,["ALL","VOYAGE","GIB"]],
+["ROCK","METAREA I - UK & ENGLISH CHANNEL","Rockall & Hebrides (NW UK)",56.5,-9.5,["ALL","GIB"]],
+["WIRE","METAREA I - UK & ENGLISH CHANNEL","West Coast of Ireland & Irish Sea",53.2,-10.5,["ALL","GIB"]],
+["SHAN","METAREA I - UK & ENGLISH CHANNEL","Fastnet & Celtic Sea (SW Ireland)",50.8,-10.5,["ALL","VOYAGE","GIB"]],
+["SOLE","METAREA I - UK & ENGLISH CHANNEL","Land's End & Bristol Channel",50,-6.5,["ALL","VOYAGE","GIB"]],
+["CHNW","METAREA I - UK & ENGLISH CHANNEL","English Channel West (Plymouth)",50,-3.5,["ALL","VOYAGE","GIB"]],
+["CHNE","METAREA I - UK & ENGLISH CHANNEL","Dover Strait & East Channel",50.8,1,["ALL","VOYAGE","GIB"]],
+["NSEA","METAREA I - NORTH SEA & BALTIC","North Sea (Rotterdam / German Bight)",55,5.5,["ALL","VOYAGE","GIB"]],
+["SKAG","METAREA I - NORTH SEA & BALTIC","Skagerrak & Kattegat (Skagen)",57.8,10.6,["ALL","VOYAGE","GIB"]],
+["BALT","METAREA I - NORTH SEA & BALTIC","Baltic Sea (Gdansk / Bornholm)",55.5,18.2,["ALL","VOYAGE","GIB"]],
+["GFIN","METAREA I - NORTH SEA & BALTIC","Gulf of Finland / St. Petersburg",59.9,26.5,["ALL","GIB"]]
+];
+const WMO={0:"Clear",1:"Mainly Clear",2:"Partly Cloudy",3:"Overcast",45:"Fog",48:"Rime Fog",51:"Light Drizzle",53:"Drizzle",55:"Dense Drizzle",61:"Light Rain",63:"Rain",65:"Heavy Rain",71:"Light Snow",73:"Snow",75:"Heavy Snow",80:"Rain Showers",81:"Heavy Showers",82:"Violent Showers",95:"Thunderstorm",96:"T-Storm + Hail",99:"Severe T-Storm"};
+const TABS=[["ALL","ALL 26 SECTORS"],["VOYAGE","VOYAGE WEATHER"],["GIB","GIBRALTAR - BALTIC"],["MED","MED - BLACK SEA"]];
+const dd=d=>d==null?"N/A":["N","NNE","NE","ENE","E","ESE","SE","SSE","S","SSW","SW","WSW","W","WNW","NW","NNW"][Math.floor((d+11.25)/22.5)%16];
+async function go(rk){
+document.getElementById("tb").innerHTML=TABS.map(([k,l])=>`<button class="tab ${k===rk?"active":""}" onclick="go('${k}')">${l}</button>`).join("");
+document.getElementById("bn").innerHTML="Fetching live GMDSS data...";
+document.getElementById("hd").textContent="VOYAGE WEATHER & GMDSS | "+new Date().toISOString().slice(0,16).replace("T"," ")+" UTC";
+let w="GO",ws=[];
+const rs=await Promise.all(SEC.filter(s=>s[5].includes(rk)).map(async([id,g,n,la,lo])=>{
+try{
+const[wr,mr]=await Promise.all([
+fetch(`${WB}?latitude=${la}&longitude=${lo}&current=surface_pressure,wind_speed_10m,wind_direction_10m,weather_code,visibility&daily=wind_speed_10m_max,wind_gusts_10m_max&wind_speed_unit=kn&forecast_days=2`).then(r=>r.json()),
+fetch(`${MB}?latitude=${la}&longitude=${lo}&current=wave_height,wave_period&daily=wave_height_max&forecast_days=2`).then(r=>r.json())
+]);
+const cw=wr.current||{},dw=wr.daily||{},cm=mr.current||{},dm=mr.daily||{};
+const wi=Math.round(cw.wind_speed_10m||0),wd=dd(cw.wind_direction_10m),pr=Math.round(cw.surface_pressure||0);
+const wx=WMO[cw.weather_code]||"N/A",vi=((cw.visibility||10000)/1852).toFixed(1);
+const wave=cm.wave_height||0,wper=cm.wave_period||0;
+const mw=Math.round(Math.max(...(dw.wind_speed_10m_max||[0]).slice(0,2)));
+const mg=Math.round(Math.max(...(dw.wind_gusts_10m_max||[0]).slice(0,2)));
+const mh=Math.max(...(dm.wave_height_max||[0]).slice(0,2))||0;
+let st="GO";
+if(mh>=5||mw>=34){st="WARNING";w="WARNING";ws.push([2,mh,`<b>${n}</b>: ${mw}kt (G${mg}), ${mh}m`])}
+else if(mh>=3||mw>=25||parseFloat(vi)<3){st="ADVISORY";if(w!=="WARNING")w="ADVISORY";ws.push([1,mh,`<b>${n}</b>: ${mw}kt, ${mh}m, Vis ${vi}nm`])}
+return{g,n,wt:`${wi} kt (${wd})`,stT:`${wave} m / ${wper}s`,wxT:`${wx} · Vis ${vi} nm`,mwT:`${mw} kt (G${mg})`,mhT:`${mh} m`,prT:`${pr} hPa`,st};
+}catch(e){return{g,n,wt:"-",stT:"-",wxT:"Offline",mwT:"-",mhT:"-",prT:"-",st:"ADVISORY"}}
+}));
+const bc=w==="GO"?"b-go":(w==="ADVISORY"?"b-caut":"b-wait");
+const sw=ws.sort((a,b)=>(b[0]-a[0])||(b[1]-a[1])).map(x=>x[2]).join(" | ");
+document.getElementById("bn").innerHTML=`<span class="b ${bc}">OVERALL: ${w}</span>`+(sw?`<div class="warn">${sw}</div>`:`<div class="ok">No warnings on selected route.</div>`);
+let out="",lg="";
+for(const r of rs){
+if(r.g!==lg){out+=`<tr class="g"><td colspan="8">${r.g}</td></tr>`;lg=r.g}
+const rb=r.st==="GO"?"b-go":(r.st==="ADVISORY"?"b-caut":"b-wait");
+out+=`<tr><td><b>${r.n}</b></td><td>${r.wt}</td><td>${r.stT}</td><td>${r.wxT}</td><td>${r.mwT}</td><td>${r.mhT}</td><td>${r.prT}</td><td><span class="b ${rb}">${r.st}</span></td></tr>`;
+}
+document.getElementById("bd").innerHTML=out;
+}
+go("ALL");
+</script></body></html>
